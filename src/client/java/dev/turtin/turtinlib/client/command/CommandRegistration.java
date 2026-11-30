@@ -68,15 +68,7 @@ public class CommandRegistration {
     private static int invokeMethod(Method method, CommandContext<FabricClientCommandSource> context) {
         try {
             Class<?> c = method.getDeclaringClass();
-            Class<?> outerClass = c.getEnclosingClass();
-            Object instance;
-
-            if (outerClass == null) {
-                instance = c.getDeclaredConstructor().newInstance();
-            } else {
-                Object outerInstance = outerClass.getDeclaredConstructor().newInstance();
-                instance = c.getDeclaredConstructor(outerClass).newInstance(outerInstance);
-            }
+            Object instance = c.getDeclaredConstructor().newInstance();
 
             return (Integer) method.invoke(instance, context);
         } catch (IllegalAccessException | InvocationTargetException | InstantiationException | NoSuchMethodException e) {
@@ -92,8 +84,13 @@ public class CommandRegistration {
 
             Method executor = getExecutor(subClass);
             SubCommand details = executor.getAnnotation(SubCommand.class);
-            cmdBuilder.then(literal(details.name()).executes(context -> invokeMethod(executor, context)));
-            registerCommandModules(subClass, cmdBuilder);
+
+            LiteralArgumentBuilder<FabricClientCommandSource> innerBuilder = literal(details.name()).executes(
+                    context -> invokeMethod(executor, context)
+            );
+
+            registerCommandModules(subClass, innerBuilder);
+            cmdBuilder.then(innerBuilder);
         }
     }
 
