@@ -2,6 +2,7 @@ package dev.turtin.turtinlib.client.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import dev.turtin.turtinlib.client.command.annotations.Argument;
 import dev.turtin.turtinlib.client.command.annotations.Command;
 import dev.turtin.turtinlib.client.command.annotations.SubCommand;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -12,6 +13,7 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.function.Function;
 
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 public class CommandRegistration {
@@ -96,6 +98,17 @@ public class CommandRegistration {
         }
     }
 
+    private static void addArguments(LiteralArgumentBuilder<FabricClientCommandSource> builder, Argument[] args) {
+        try {
+            for (Argument arg : args) {
+                // THIS DOES NOT WORK, need to go back to the original system with an enum to manually handle this process >:(
+                builder.then(argument(arg.name(), arg.type().getDeclaredConstructor().newInstance()));
+            }
+        } catch (InstantiationException | IllegalAccessException | NoSuchMethodException | InvocationTargetException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public static void register(Class<?> c) {
         if (!CommandHandler.class.isAssignableFrom(c)) {
             throw new IllegalArgumentException("Given command class does not implement CommandHandler");
@@ -104,7 +117,7 @@ public class CommandRegistration {
         Method primaryExecutor = getExecutor(c);
         Command cmdDetails = primaryExecutor.getAnnotation(Command.class);
         LiteralArgumentBuilder<FabricClientCommandSource> cmdBuilder = literal(cmdDetails.name());
-
+        addArguments(cmdBuilder, cmdDetails.args());
         if (!cmdDetails.requireSubcommands()) {
             cmdBuilder.executes(context -> invokeMethod(primaryExecutor, context));
         }
