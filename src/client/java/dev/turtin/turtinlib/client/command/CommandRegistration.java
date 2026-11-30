@@ -85,9 +85,11 @@ public class CommandRegistration {
             Method executor = getExecutor(subClass);
             SubCommand details = executor.getAnnotation(SubCommand.class);
 
-            LiteralArgumentBuilder<FabricClientCommandSource> innerBuilder = literal(details.name()).executes(
-                    context -> invokeMethod(executor, context)
-            );
+            LiteralArgumentBuilder<FabricClientCommandSource> innerBuilder = literal(details.name());
+
+            if (!details.requireSubcommands()) {
+                innerBuilder.executes(context -> invokeMethod(executor, context));
+            }
 
             registerCommandModules(subClass, innerBuilder);
             cmdBuilder.then(innerBuilder);
@@ -100,14 +102,14 @@ public class CommandRegistration {
         }
 
         Method primaryExecutor = getExecutor(c);
-
         Command cmdDetails = primaryExecutor.getAnnotation(Command.class);
-
         LiteralArgumentBuilder<FabricClientCommandSource> cmdBuilder = literal(cmdDetails.name());
-        cmdBuilder.executes(context -> invokeMethod(primaryExecutor, context));
+
+        if (!cmdDetails.requireSubcommands()) {
+            cmdBuilder.executes(context -> invokeMethod(primaryExecutor, context));
+        }
 
         registerCommandModules(c, cmdBuilder);
-
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, env) -> dispatcher.register(cmdBuilder));
     }
 
