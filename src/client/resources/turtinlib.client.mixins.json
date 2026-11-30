@@ -1,9 +1,10 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "dev.turtin.turtinlib.mixin.client",
+  "package": "dev.turtin.turtinlib.client.mixins",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "CommandNodeAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

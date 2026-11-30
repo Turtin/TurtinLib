@@ -2,6 +2,7 @@ package dev.turtin.turtinlib.client.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import dev.turtin.turtinlib.client.TurtinlibClient;
 import dev.turtin.turtinlib.client.command.annotations.Argument;
 import dev.turtin.turtinlib.client.command.annotations.Command;
 import dev.turtin.turtinlib.client.command.annotations.SubCommand;
@@ -10,13 +11,18 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
 import java.util.function.Function;
 
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
-public class CommandRegistration {
+public class CommandRegistration extends TurtinlibClient {
+    public static final HashMap<String, Class<?>> commands = new HashMap<>();
+
     /**
      * {@link SimpleRegistration} has been deprecated in favour of {@link CommandRegistration} as it provides a more
      * comprehensive command system allowing for the use of parameters and subcommands.
@@ -109,6 +115,18 @@ public class CommandRegistration {
         }
     }
 
+
+    /**
+     * This method is used to register minecraft commands via just a single class.
+     * This can be done by first creating a class and then implementing {@link CommandHandler}
+     * Once its execute method is overridden, you must manually add the {@link Command} annotation. This is checked
+     * using the annotation processor at compile time to catch issues early. To add subcommands you create an inner class
+     * within your command class and for this, also implement the {@link CommandHandler} interface. This time annotate the
+     * overridden method with {@link SubCommand}. This can then be repeated for more subcommands.
+     * <b>All subcommands inside inner classes should have their respective inner class be static</b>
+     * @apiNote This method does not automatically run so you must run it yourself on your own classes during the command registration phase.
+     * @param c The class that will be read to register the command.
+     */
     public static void register(Class<?> c) {
         if (!CommandHandler.class.isAssignableFrom(c)) {
             throw new IllegalArgumentException("Given command class does not implement CommandHandler");
@@ -116,6 +134,7 @@ public class CommandRegistration {
 
         Method primaryExecutor = getExecutor(c);
         Command cmdDetails = primaryExecutor.getAnnotation(Command.class);
+        commands.put(cmdDetails.name(), c);
         LiteralArgumentBuilder<FabricClientCommandSource> cmdBuilder = literal(cmdDetails.name());
         addArguments(cmdBuilder, cmdDetails.args());
         if (!cmdDetails.requireSubcommands()) {
@@ -123,7 +142,20 @@ public class CommandRegistration {
         }
 
         registerCommandModules(c, cmdBuilder);
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, env) -> dispatcher.register(cmdBuilder));
+        TurtinlibClient.clientDispatcher.register(cmdBuilder);
+    }
+
+
+    /**
+     * This method is a fast way of bulk registering command classes without having to repeatedly repeat
+     * {@code CommandRegistration.register(Clazz.class)}
+     * All the rules to creating these command classes still apply and have not changed.
+     * @param c The classes to be registered as commands
+     */
+    public static void register(Class<?>... c) {
+        for (Class<?> clazz : c) {
+            register(clazz);
+        }
     }
 
 }
