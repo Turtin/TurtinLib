@@ -11,10 +11,8 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.function.Function;
 
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;

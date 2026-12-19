@@ -25,6 +25,10 @@
     {
       "config": "turtinlib.client.mixins.json",
       "environment": "client"
+    },
+    {
+      "config": "turtinlib.client.optional.mixins.json",
+      "environment": "client"
     }
   ],
   "depends": {

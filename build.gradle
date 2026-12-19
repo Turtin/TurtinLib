@@ -62,6 +62,7 @@ dependencies {
 
     // Additional
     implementation("com.terraformersmc:modmenu:${project.modmenu_version}")
+
 }
 
 processResources {
